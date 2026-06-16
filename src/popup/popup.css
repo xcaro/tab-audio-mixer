@@ -1,0 +1,98 @@
+body {
+  color: #111827;
+  font: 13px/1.35 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  margin: 0;
+  min-width: 320px;
+}
+
+header {
+  align-items: center;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 12px;
+}
+
+h1 {
+  font-size: 15px;
+  margin: 0;
+}
+
+button {
+  background: #f9fafb;
+  border: 1px solid #9ca3af;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 5px 8px;
+}
+
+button:hover {
+  background: #f3f4f6;
+}
+
+main {
+  padding: 8px 12px 12px;
+}
+
+#status {
+  color: #991b1b;
+  margin: 8px 0;
+}
+
+h2 {
+  font-size: 12px;
+  letter-spacing: 0;
+  margin: 10px 0 4px;
+  text-transform: uppercase;
+}
+
+#empty-routes {
+  color: #6b7280;
+  margin: 8px 0 2px;
+}
+
+#routes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.route {
+  border-bottom: 1px solid #e5e7eb;
+  padding: 10px 0;
+}
+
+.route:last-child {
+  border-bottom: 0;
+}
+
+.route-title {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.route-title strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  color: #6b7280;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.volume-row {
+  align-items: center;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr 78px;
+  margin-top: 8px;
+}
+
+input[type="range"] {
+  width: 100%;
+}

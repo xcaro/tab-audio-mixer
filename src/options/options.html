@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tab Audio Router Options</title>
+    <link rel="stylesheet" href="./options.css">
+  </head>
+  <body>
+    <main>
+      <h1>Output devices</h1>
+      <p>
+        Authorize output devices here before selecting them from the tab context menu.
+        Microphone permission is requested only if Chrome requires it to reveal output
+        device names and IDs; tracks are stopped immediately.
+      </p>
+
+      <div class="actions">
+        <button id="refresh-devices" type="button">Refresh devices</button>
+        <button id="authorize-output" type="button">Add/authorize output device</button>
+        <button id="grant-discovery" type="button">Grant full device discovery access</button>
+      </div>
+
+      <p id="status" role="status"></p>
+      <ul id="device-list"></ul>
+    </main>
+
+    <script type="module" src="./options.js"></script>
+  </body>
+</html>

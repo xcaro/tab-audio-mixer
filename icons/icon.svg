@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="22" fill="#12111F"/>
+  <circle cx="15" cy="64" r="4" fill="white" opacity="0.28"/>
+  <circle cx="27" cy="52" r="4" fill="white" opacity="0.52"/>
+  <circle cx="27" cy="64" r="4" fill="white" opacity="0.52"/>
+  <circle cx="27" cy="76" r="4" fill="white" opacity="0.52"/>
+  <circle cx="39" cy="58" r="4" fill="white" opacity="0.38"/>
+  <circle cx="39" cy="70" r="4" fill="white" opacity="0.38"/>
+  <circle cx="51" cy="40" r="4" fill="white"/>
+  <circle cx="51" cy="52" r="4" fill="white"/>
+  <circle cx="51" cy="64" r="4" fill="white"/>
+  <circle cx="51" cy="76" r="4" fill="white"/>
+  <circle cx="51" cy="88" r="4" fill="white"/>
+  <circle cx="63" cy="58" r="4" fill="white" opacity="0.38"/>
+  <circle cx="63" cy="70" r="4" fill="white" opacity="0.38"/>
+  <circle cx="75" cy="46" r="4" fill="white" opacity="0.7"/>
+  <circle cx="75" cy="58" r="4" fill="white" opacity="0.7"/>
+  <circle cx="75" cy="70" r="4" fill="white" opacity="0.7"/>
+  <circle cx="75" cy="82" r="4" fill="white" opacity="0.7"/>
+  <circle cx="87" cy="64" r="4" fill="white" opacity="0.28"/>
+  <line x1="96" y1="64" x2="104" y2="64" stroke="white" stroke-width="1.5" opacity="0.15" stroke-linecap="round"/>
+  <line x1="110" y1="44" x2="110" y2="84" stroke="white" stroke-width="1.5" opacity="0.12" stroke-linecap="round"/>
+  <circle cx="110" cy="44" r="5" fill="white" opacity="0.2"/>
+  <circle cx="110" cy="64" r="5" fill="white" opacity="0.2"/>
+  <circle cx="110" cy="84" r="8" fill="#A78BFA"/>
+</svg>

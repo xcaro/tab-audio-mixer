@@ -1,0 +1,79 @@
+# ── Python / Server ───────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Virtual environments
+.venv/
+venv/
+env/
+.env
+
+# Database
+server/urls.db
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+
+# Dist / build
+dist/
+build/
+*.egg-info/
+
+# ── Chrome Extension ──────────────────────────────────────────────────────────
+# Package tạo ra khi "Pack extension" trên chrome://extensions
+*.crx
+*.pem
+
+_metadata/
+
+# ── OS ────────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── Editor ────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+
+*.db-shm
+*.db-wal
+
+# ── Dependencies ──────────────────────────────────────────────────────────────
+node_modules/
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ── Env ───────────────────────────────────────────────────────────────────────
+.env.*
+
+# ── Cache ─────────────────────────────────────────────────────────────────────
+.cache/
+.npm/
+.eslintcache
+.vite/
+
+.codanna
+.fastembed_cache
+.codannaignore
+
+.codegraph
+.agents
+skills-lock.json
+data/
+
+# ── Generated (npm run generate) ─────────────────────────────────────────────
+.generated/
+runtimes/content/
+
+ref/

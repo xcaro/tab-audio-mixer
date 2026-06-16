@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tab Audio Router</title>
+    <link rel="stylesheet" href="./popup.css">
+  </head>
+  <body>
+    <header>
+      <h1>Tab Audio Router</h1>
+      <button id="open-options" type="button">Devices</button>
+    </header>
+
+    <main>
+      <p id="status" role="status"></p>
+      <section>
+        <h2>Active routes</h2>
+        <p id="empty-routes">No active routes.</p>
+        <ul id="routes"></ul>
+      </section>
+    </main>
+
+    <script type="module" src="./popup.js"></script>
+  </body>
+</html>
