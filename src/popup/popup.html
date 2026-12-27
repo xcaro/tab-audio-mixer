@@ -3,24 +3,60 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Tab Audio Router</title>
+    <title>Tab Audio Mixer</title>
+    <link rel="stylesheet" href="../shared/ui.css">
     <link rel="stylesheet" href="./popup.css">
   </head>
   <body>
-    <header>
-      <h1>Tab Audio Router</h1>
-      <button id="open-options" type="button">Devices</button>
+    <header class="row">
+      <h1 class="brand"><img src="../../icons/icon-32.png" alt="" width="28" height="28">Tab Audio Mixer</h1>
+      <button class="quiet" id="open-options">
+        <svg aria-hidden="true"><use href="../shared/icons.svg#settings"/></svg>
+        <span>Devices</span>
+      </button>
     </header>
-
     <main>
-      <p id="status" role="status"></p>
+      <p id="status" class="error" role="alert"></p>
       <section>
-        <h2>Active routes</h2>
-        <p id="empty-routes">No active routes.</p>
-        <ul id="routes"></ul>
+        <h2>Current tab</h2>
+        <div id="current"></div>
+      </section>
+      <button class="quiet" id="add-device" hidden>
+        <svg aria-hidden="true"><use href="../shared/icons.svg#plus"/></svg>
+        <span>Add speakers or headphones</span>
+      </button>
+      <section id="other-tabs" hidden>
+        <h2>Other tabs</h2>
+        <div id="routes"></div>
       </section>
     </main>
 
+    <template id="route-template">
+      <article class="panel route">
+        <div class="row">
+          <h3></h3>
+          <button class="stop quiet" title="Return to normal Chrome playback" hidden>
+            <svg aria-hidden="true"><use href="../shared/icons.svg#stop"/></svg>
+            <span>Stop</span>
+          </button>
+        </div>
+        <p class="note" hidden></p>
+        <div class="device">
+          <svg aria-hidden="true"><use href="../shared/icons.svg#speaker"/></svg>
+          <select aria-label="Output device"></select>
+          <svg aria-hidden="true"><use href="../shared/icons.svg#down"/></svg>
+        </div>
+        <button class="start primary" hidden>
+          <svg aria-hidden="true"><use href="../shared/icons.svg#output"/></svg>
+          <span>Route audio</span>
+        </button>
+        <div class="volume row" hidden>
+          <button class="mute quiet"><svg aria-hidden="true"><use/></svg></button>
+          <input aria-label="Volume" type="range" min="0" max="200" step="1">
+          <button class="reset quiet" title="Reset volume to 100%" aria-label="Reset volume to 100%"></button>
+        </div>
+      </article>
+    </template>
     <script type="module" src="./popup.js"></script>
   </body>
 </html>

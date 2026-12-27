@@ -58,3 +58,27 @@ test("rejects route volume above 200 percent", () => {
     payload: { tabId: 1, volume: 2.1 }
   }, MESSAGE_TARGET.OFFSCREEN), /between 0 and 2/);
 });
+
+test("only offscreen capture requires a stream ID", () => {
+  const message = {
+    target: "background", type: "ROUTE_START", requestId: "start",
+    payload: { tabId: 1, sinkId: "" }
+  };
+  assert.equal(validateRequest(message, "background"), message);
+  assert.throws(() => validateRequest({ ...message, target: "offscreen" }, "offscreen"), /streamId/);
+});
+
+test("rejects malformed mixer controls and refreshes", () => {
+  for (const [type, payload] of [
+    ["ROUTE_SET_VOLUME", { tabId: 1, volume: NaN }],
+    ["ROUTE_SET_MUTED", { tabId: 1, muted: "no" }],
+    ["ROUTE_SET_SINK", { tabId: 1 }],
+    ["DEVICE_REFRESH", { devices: [{ kind: "audioinput", deviceId: "mic", label: "Mic", permitted: true }] }]
+  ]) {
+    assert.throws(() => validateRequest({ type, target: "background", requestId: "x", payload }, "background"),
+      { code: "INVALID_MESSAGE" });
+  }
+  assert.throws(() => validateRequest({
+    type: "DEVICE_REFRESH", target: "offscreen", requestId: "x", payload: {}
+  }, "offscreen"), { code: "INVALID_MESSAGE" });
+});

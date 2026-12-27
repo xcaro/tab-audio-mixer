@@ -4,9 +4,10 @@ import { RouteError, normalizeRouteError, serializeError } from "../shared/error
 
 let nextContextInstanceId = 1;
 
-export class TabAudioRouter {
-  constructor(environment = globalThis) {
+export class TabAudioMixer {
+  constructor(environment = globalThis, onTrackEnded = () => {}) {
     this.environment = environment;
+    this.onTrackEnded = onTrackEnded;
     this.routes = new Map();
     this.locks = new Map();
   }
@@ -20,7 +21,11 @@ export class TabAudioRouter {
   }
 
   setRouteVolume(tabId, volume) {
-    return this.#enqueue(tabId, () => this.#setRouteVolume(tabId, volume));
+    return this.#enqueue(tabId, () => this.#updateGain(tabId, { volume: clampVolume(volume), muted: false }));
+  }
+
+  setRouteMuted(tabId, muted) {
+    return this.#enqueue(tabId, () => this.#updateGain(tabId, { muted }));
   }
 
   stopRoute(tabId, reason = "unknown") {
@@ -32,25 +37,24 @@ export class TabAudioRouter {
   }
 
   async handleDeviceRefresh(visibleSinkIds) {
-    const summaries = [];
-    for (const route of this.routes.values()) {
+    await Promise.all([...this.routes.values()].map(route => this.#enqueue(route.tabId, async () => {
+      if (this.routes.get(route.tabId) !== route) return;
       if (route.activeSinkId && !visibleSinkIds.includes(route.activeSinkId)) {
         try {
-          await route.audioContext.setSinkId("");
+          await switchOutput(route.audioContext, "");
           route.activeSinkId = "";
           route.status = ROUTE_STATUS.FALLBACK;
           route.lastError = {
             code: "DEVICE_DISCONNECTED",
-            message: "Selected output disappeared; route moved to system default."
+            message: "Selected output disappeared. Using system default."
           };
         } catch (error) {
           route.status = ROUTE_STATUS.ERROR;
           route.lastError = serializeError(error);
         }
       }
-      summaries.push(summarizeRoute(route));
-    }
-    return summaries;
+    })));
+    return this.listRoutes();
   }
 
   async #startRoute({ tabId, streamId, sinkId, deviceLabel = "" }) {
@@ -95,7 +99,7 @@ export class TabAudioRouter {
       }
 
       const activeSinkId = normalizeSinkId(sinkId);
-      await audioContext.setSinkId(activeSinkId);
+      await switchOutput(audioContext, activeSinkId);
 
       sourceNode = audioContext.createMediaStreamSource(stream);
       gainNode = audioContext.createGain();
@@ -103,8 +107,8 @@ export class TabAudioRouter {
       sourceNode.connect(gainNode);
       gainNode.connect(audioContext.destination);
 
-      if (audioContext.state === "suspended") {
-        await audioContext.resume();
+      if (audioTrack.readyState === "ended") {
+        throw new RouteError("CAPTURE_FAILED", "Capture ended during setup.");
       }
 
       const route = {
@@ -115,6 +119,7 @@ export class TabAudioRouter {
         sourceNode,
         gainNode,
         volume: 1,
+        muted: false,
         requestedSinkId: sinkId,
         activeSinkId,
         deviceLabel,
@@ -124,30 +129,22 @@ export class TabAudioRouter {
         contextInstanceId: nextContextInstanceId++
       };
 
-      this.routes.set(tabId, route);
       audioTrack.addEventListener(
         "ended",
         () => {
-          void this.stopRoute(tabId, "track-ended");
+          void this.#enqueue(tabId, async () => {
+            if (this.routes.get(tabId) !== route) return;
+            await this.#stopRoute(tabId, "track-ended");
+            this.onTrackEnded(tabId);
+          });
         },
         { once: true }
       );
-
+      this.routes.set(tabId, route);
       return summarizeRoute(route);
     } catch (error) {
-      try {
-        sourceNode?.disconnect();
-      } catch {}
-      try {
-        gainNode?.disconnect();
-      } catch {}
-
-      stream?.getTracks().forEach(track => track.stop());
-
-      if (audioContext && audioContext.state !== "closed") {
-        await audioContext.close().catch(() => {});
-      }
-
+      await releaseAudio({ sourceNode, gainNode, stream, audioContext });
+      if (!stream) throw new RouteError("CAPTURE_FAILED", error.message);
       throw normalizeRouteError(error, "STREAM_CONSUME_FAILED");
     }
   }
@@ -159,7 +156,7 @@ export class TabAudioRouter {
     }
 
     const activeSinkId = normalizeSinkId(sinkId);
-    await route.audioContext.setSinkId(activeSinkId);
+    await switchOutput(route.audioContext, activeSinkId);
     route.requestedSinkId = sinkId;
     route.activeSinkId = activeSinkId;
     route.deviceLabel = deviceLabel;
@@ -169,15 +166,17 @@ export class TabAudioRouter {
     return summarizeRoute(route);
   }
 
-  async #setRouteVolume(tabId, volume) {
+  #updateGain(tabId, changes) {
     const route = this.routes.get(tabId);
     if (!route) {
       throw new RouteError("ROUTE_NOT_FOUND", `No route exists for tab ${tabId}.`);
     }
 
-    const normalizedVolume = clampVolume(volume);
-    route.gainNode.gain.value = normalizedVolume;
-    route.volume = normalizedVolume;
+    const { muted, volume = route.volume } = changes;
+    const gain = route.gainNode.gain;
+    gain.setTargetAtTime(muted ? 0 : volume, route.audioContext.currentTime, 0.008);
+    route.volume = volume;
+    route.muted = muted;
     return summarizeRoute(route);
   }
 
@@ -190,18 +189,7 @@ export class TabAudioRouter {
     this.routes.delete(tabId);
     route.status = ROUTE_STATUS.STOPPING;
 
-    try {
-      route.sourceNode.disconnect();
-    } catch {}
-    try {
-      route.gainNode.disconnect();
-    } catch {}
-
-    route.stream.getTracks().forEach(track => track.stop());
-
-    if (route.audioContext.state !== "closed") {
-      await route.audioContext.close().catch(() => {});
-    }
+    await releaseAudio(route);
 
     route.status = ROUTE_STATUS.STOPPED;
     return { tabId, status: ROUTE_STATUS.STOPPED, reason, alreadyStopped: false };
@@ -229,9 +217,27 @@ export function summarizeRoute(route) {
     startedAt: route.startedAt,
     lastError: route.lastError,
     volume: route.volume,
+    muted: route.muted,
     contextInstanceId: route.contextInstanceId,
     audioContextState: route.audioContext.state
   };
+}
+
+async function switchOutput(context, sinkId) {
+  await context.setSinkId(sinkId);
+  if (context.state === "suspended") await context.resume();
+}
+
+async function releaseAudio({ sourceNode, gainNode, stream, audioContext }) {
+  for (const node of [sourceNode, gainNode]) {
+    try {
+      node?.disconnect();
+    } catch {}
+  }
+  stream?.getTracks().forEach(track => track.stop());
+  if (audioContext && audioContext.state !== "closed") {
+    await audioContext.close().catch(() => {});
+  }
 }
 
 function clampVolume(volume) {

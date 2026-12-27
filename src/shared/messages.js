@@ -38,45 +38,55 @@ export function validateRequest(message, expectedTarget) {
     throw new RouteError("INVALID_MESSAGE", "Message requestId is required.");
   }
 
-  if (!message.payload || typeof message.payload !== "object") {
+  if (!message.payload || typeof message.payload !== "object" || Array.isArray(message.payload)) {
     throw new RouteError("INVALID_MESSAGE", "Message payload must be an object.");
   }
 
-  validatePayload(message.type, message.payload);
+  validatePayload(message.type, message.payload, message.target);
   return message;
 }
 
-function validatePayload(type, payload) {
-  if (type === MESSAGE_TYPE.ROUTE_LIST || type === MESSAGE_TYPE.DEVICE_REFRESH) {
+function validatePayload(type, payload, target) {
+  if (type === MESSAGE_TYPE.ROUTE_LIST || type === MESSAGE_TYPE.ROUTES_CHANGED) {
     return;
   }
 
+  if (type === MESSAGE_TYPE.DEVICE_REFRESH) {
+    const valid = target === MESSAGE_TARGET.OFFSCREEN
+      ? Array.isArray(payload.visibleSinkIds) && payload.visibleSinkIds.every(id => typeof id === "string")
+      : Array.isArray(payload.devices) && payload.devices.every(device =>
+        device?.kind === "audiooutput" && typeof device.deviceId === "string" &&
+        typeof device.label === "string" && typeof device.permitted === "boolean"
+      );
+    if (!valid) {
+      throw new RouteError("INVALID_MESSAGE", "Invalid output device list.");
+    }
+    return;
+  }
+
+  assertTabId(payload.tabId);
   if (type === MESSAGE_TYPE.ROUTE_STOP) {
-    assertTabId(payload.tabId);
     if (payload.reason != null && typeof payload.reason !== "string") {
       throw new RouteError("INVALID_MESSAGE", "ROUTE_STOP reason must be a string.");
     }
     return;
   }
 
-  if (type === MESSAGE_TYPE.ROUTE_START) {
-    assertTabId(payload.tabId);
-    if (typeof payload.streamId !== "string" || !payload.streamId) {
+  if (type === MESSAGE_TYPE.ROUTE_START || type === MESSAGE_TYPE.ROUTE_SET_SINK) {
+    if (type === MESSAGE_TYPE.ROUTE_START && target === MESSAGE_TARGET.OFFSCREEN &&
+        (typeof payload.streamId !== "string" || !payload.streamId)) {
       throw new RouteError("INVALID_MESSAGE", "ROUTE_START streamId is required.");
     }
     assertSink(payload);
     return;
   }
 
-  if (type === MESSAGE_TYPE.ROUTE_SET_SINK) {
-    assertTabId(payload.tabId);
-    assertSink(payload);
-    return;
+  if (type === MESSAGE_TYPE.ROUTE_SET_MUTED && typeof payload.muted !== "boolean") {
+    throw new RouteError("INVALID_MESSAGE", "muted must be a boolean.");
   }
 
   if (type === MESSAGE_TYPE.ROUTE_SET_VOLUME) {
-    assertTabId(payload.tabId);
-    if (typeof payload.volume !== "number" || payload.volume < 0 || payload.volume > 2) {
+    if (!Number.isFinite(payload.volume) || payload.volume < 0 || payload.volume > 2) {
       throw new RouteError("INVALID_MESSAGE", "volume must be a number between 0 and 2.");
     }
   }
@@ -89,10 +99,19 @@ function assertTabId(tabId) {
 }
 
 function assertSink(payload) {
-  if (payload.sinkId != null && typeof payload.sinkId !== "string") {
+  if (typeof payload.sinkId !== "string") {
     throw new RouteError("INVALID_MESSAGE", "sinkId must be a string.");
   }
   if (payload.deviceLabel != null && typeof payload.deviceLabel !== "string") {
     throw new RouteError("INVALID_MESSAGE", "deviceLabel must be a string.");
   }
+}
+
+export async function sendBackgroundRequest(type, payload = {}) {
+  const response = await chrome.runtime.sendMessage(createRequest(MESSAGE_TARGET.BACKGROUND, type, payload));
+  if (!response?.ok) {
+    const error = response?.error;
+    throw new RouteError(error?.code || "UNAVAILABLE", error?.message || "Background request failed.");
+  }
+  return response.data;
 }

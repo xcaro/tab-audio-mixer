@@ -3,28 +3,66 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Tab Audio Router Options</title>
+    <title>Output devices</title>
+    <link rel="stylesheet" href="../shared/ui.css">
     <link rel="stylesheet" href="./options.css">
   </head>
   <body>
     <main>
+      <header class="brand">
+        <img src="../../icons/icon-48.png" alt="" width="32" height="32">
+        Tab Audio Mixer
+      </header>
       <h1>Output devices</h1>
-      <p>
-        Authorize output devices here before selecting them from the tab context menu.
-        Microphone permission is requested only if Chrome requires it to reveal output
-        device names and IDs; tracks are stopped immediately.
-      </p>
+      <p>Choose where each tab plays from the toolbar or the page’s right-click menu.</p>
 
-      <div class="actions">
-        <button id="refresh-devices" type="button">Refresh devices</button>
-        <button id="authorize-output" type="button">Add/authorize output device</button>
-        <button id="grant-discovery" type="button">Grant full device discovery access</button>
-      </div>
+      <section class="panel discovery">
+        <div class="icon">
+          <svg aria-hidden="true"><use href="../shared/icons.svg#headphones"/></svg>
+        </div>
+        <div>
+          <h2>Find your speakers and headphones</h2>
+          <p>Chrome may ask for microphone access to show device names. The microphone turns off as soon as the list loads. No audio is saved or sent anywhere.</p>
+          <div class="actions">
+            <button id="authorize-output" hidden>Choose a device</button>
+            <button id="grant-discovery">Find devices</button>
+          </div>
+        </div>
+      </section>
 
-      <p id="status" role="status"></p>
-      <ul id="device-list"></ul>
+      <section>
+        <div class="row">
+          <h2>Available outputs</h2>
+          <button class="quiet" id="refresh-devices">
+            <svg aria-hidden="true"><use href="../shared/icons.svg#refresh"/></svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+        <ul class="panel" id="device-list"></ul>
+        <p id="status" role="status"></p>
+      </section>
+      <section id="saved" hidden>
+        <h2>Unavailable</h2>
+        <ul class="panel" id="unavailable-list"></ul>
+      </section>
+      <footer>Routing only affects the tabs you choose. Your system output stays unchanged.</footer>
     </main>
 
+    <template id="device-template">
+      <li class="row">
+        <div class="icon">
+          <svg aria-hidden="true"><use href="../shared/icons.svg#speaker"/></svg>
+        </div>
+        <div class="info">
+          <strong></strong>
+          <p></p>
+        </div>
+        <button>
+          <svg aria-hidden="true"><use href="../shared/icons.svg#play"/></svg>
+          <span>Test</span>
+        </button>
+      </li>
+    </template>
     <script type="module" src="./options.js"></script>
   </body>
 </html>

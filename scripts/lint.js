@@ -19,7 +19,7 @@ async function collectJavaScript(path, output) {
     const child = join(path, entry.name);
     if (entry.isDirectory()) {
       await collectJavaScript(child, output);
-    } else if (entry.isFile() && entry.name.endsWith(".js")) {
+    } else if (entry.isFile() && (entry.name.endsWith(".js") || entry.name.endsWith(".mjs"))) {
       output.push(child);
     }
   }

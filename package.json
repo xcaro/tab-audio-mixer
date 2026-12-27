@@ -1,14 +1,17 @@
 {
-  "name": "tab-audio-router",
-  "version": "0.1.0",
+  "name": "tab-audio-mixer",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "lint": "node scripts/lint.js",
     "test": "node --test",
-    "build": "node scripts/build.js"
+    "build": "node scripts/build.js",
+    "test:chrome": "node scripts/chrome-smoke.mjs"
   },
   "devDependencies": {
+    "fflate": "0.8.3",
+    "playwright-core": "1.58.2",
     "sharp": "^0.35.1"
   }
 }

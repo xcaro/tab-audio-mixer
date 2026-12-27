@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { filterOutputRegistry, mergeDeviceRegistry, normalizeOutputDevices, normalizeSinkId } from "../src/shared/device-utils.js";
+import { filterOutputRegistry, isRoutableUrl, mergeDeviceRegistry, normalizeOutputDevices, normalizeSinkId } from "../src/shared/device-utils.js";
 
 test("normalizes system default and audio outputs only", () => {
   const devices = normalizeOutputDevices([
@@ -52,4 +52,33 @@ test("normalizes default sink id to empty string", () => {
   assert.equal(normalizeSinkId("default"), "");
   assert.equal(normalizeSinkId(null), "");
   assert.equal(normalizeSinkId("speaker"), "speaker");
+});
+
+test("Chrome default aliases and duplicates never become additional output choices", () => {
+  const normalized = normalizeOutputDevices([
+    { kind: "audiooutput", deviceId: "default", label: "Default - Speaker" },
+    { kind: "audiooutput", deviceId: "", label: "" },
+    { kind: "audiooutput", deviceId: "a", label: "Speaker" },
+    { kind: "audiooutput", deviceId: "a", label: "Duplicate" }
+  ]);
+  assert.deepEqual(normalized.map(device => device.deviceId), ["", "a"]);
+});
+
+test("hidden devices retain their last known label and become unavailable", () => {
+  const device = { kind: "audiooutput", deviceId: "a", label: "Headphones" };
+  const previous = normalizeOutputDevices([device], 10);
+  const current = normalizeOutputDevices([{ ...device, label: "" }], 25);
+  const merged = mergeDeviceRegistry(previous, current);
+  assert.equal(merged[1].label, "Headphones");
+  assert.equal(merged[1].lastSeenAt, 10);
+  assert.equal(merged[1].permitted, false);
+});
+
+test("only normal web pages can start capture", () => {
+  for (const url of [undefined, "about:blank", "chrome://extensions", "file:///index.html",
+    "https://chromewebstore.google.com/detail/example", "https://chrome.google.com/webstore/detail/foo"]) {
+    assert.equal(isRoutableUrl(url), false);
+  }
+  assert.equal(isRoutableUrl("http://localhost:8000"), true);
+  assert.equal(isRoutableUrl("https://example.org"), true);
 });

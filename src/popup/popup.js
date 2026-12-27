@@ -1,115 +1,170 @@
-import { MESSAGE_TARGET, MESSAGE_TYPE } from "../shared/constants.js";
-import { createRequest } from "../shared/messages.js";
+import { MESSAGE_TARGET, MESSAGE_TYPE, ROUTE_STATUS } from "../shared/constants.js";
+import { isRoutableUrl } from "../shared/device-utils.js";
+import { refreshDevices, watchDevices } from "../shared/discovery.js";
+import { describeError } from "../shared/errors.js";
+import { sendBackgroundRequest } from "../shared/messages.js";
 
-const routesElement = document.querySelector("#routes");
-const emptyRoutesElement = document.querySelector("#empty-routes");
-const optionsButton = document.querySelector("#open-options");
-const statusElement = document.querySelector("#status");
+const current = document.querySelector("#current");
+const routes = document.querySelector("#routes");
+const status = document.querySelector("#status");
+const addDevice = document.querySelector("#add-device");
+const template = document.querySelector("#route-template");
+let activeTab;
 
-optionsButton.addEventListener("click", () => {
-  void chrome.runtime.openOptionsPage();
-});
-
-void refreshPopup();
-
-async function refreshPopup() {
-  await refreshRoutes();
+for (const button of [addDevice, document.querySelector("#open-options")]) {
+  button.addEventListener("click", () => chrome.runtime.openOptionsPage());
 }
 
-async function refreshRoutes() {
-  try {
-    const { routes } = await sendBackgroundRequest(MESSAGE_TYPE.ROUTE_LIST);
-    renderRoutes(routes);
-  } catch (error) {
-    emptyRoutesElement.textContent = `Cannot load routes: ${error.message}`;
-  }
-}
-
-function renderRoutes(routes) {
-  emptyRoutesElement.hidden = routes.length > 0;
-  routesElement.replaceChildren(...routes.map(renderRoute));
-}
-
-function renderRoute(route) {
-  const item = document.createElement("li");
-  const header = document.createElement("div");
-  const title = document.createElement("strong");
-  const stopButton = document.createElement("button");
-  const meta = document.createElement("div");
-  const volumeRow = document.createElement("div");
-  const slider = document.createElement("input");
-  const value = document.createElement("span");
-
-  item.className = "route";
-  header.className = "route-title";
-  title.textContent = route.tabTitle || `Tab ${route.tabId}`;
-  title.title = title.textContent;
-  stopButton.type = "button";
-  stopButton.textContent = "Stop";
-  stopButton.addEventListener("click", async () => {
-    try {
-      await sendBackgroundRequest(MESSAGE_TYPE.ROUTE_STOP, {
-        tabId: route.tabId,
-        reason: "popup"
-      });
-      setStatus("");
-      await refreshPopup();
-    } catch (error) {
-      setStatus(`Stop failed: ${error.message}`);
+async function initialize() {
+  [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  // The saved list remains usable if enumeration fails in this browser.
+  await refreshDevices().catch(showError);
+  await render();
+  chrome.runtime.onMessage.addListener(message => {
+    if (message.target === MESSAGE_TARGET.POPUP && message.type === MESSAGE_TYPE.ROUTES_CHANGED) {
+      void render().catch(showError);
     }
   });
+  watchDevices(() => void refreshDevices().catch(showError));
+}
 
-  meta.className = "meta";
-  meta.textContent = `${route.deviceLabel || "System default"} | ${route.status}`;
+async function render() {
+  const state = await sendBackgroundRequest(MESSAGE_TYPE.ROUTE_LIST);
+  const active = state.routes.find(route => route.tabId === activeTab?.id);
+  const others = state.routes.filter(route => route !== active);
+  const supported = isRoutableUrl(activeTab?.url);
+  if (active || supported) {
+    current.replaceChildren(makeCard(state, active));
+  } else {
+    const message = document.createElement("p");
+    message.className = "panel unsupported";
+    message.textContent = "Open a regular HTTP or HTTPS page to route its audio.";
+    current.replaceChildren(message);
+  }
+  addDevice.hidden = !(active || supported) || state.devices.length > 1;
+  routes.replaceChildren(...others.map(route => makeCard(state, route)));
+  document.querySelector("#other-tabs").hidden = others.length === 0;
+}
 
-  volumeRow.className = "volume-row";
-  slider.type = "range";
-  slider.min = "0";
-  slider.max = "200";
-  slider.step = "1";
-  slider.value = String(Math.round((route.volume ?? 1) * 100));
-  value.textContent = formatVolumeLabel(slider.value);
+function makeCard(state, route) {
+  const card = template.content.firstElementChild.cloneNode(true);
+  const title = card.querySelector("h3");
+  const select = card.querySelector("select");
+  const tabId = route?.tabId ?? activeTab.id;
+  const tabTitle = route?.tabTitle || activeTab?.title || `Tab ${tabId}`;
+  title.textContent = title.title = tabTitle;
+  card.setAttribute("aria-label", tabTitle);
+  for (const device of state.devices) select.add(new Option(device.label, device.deviceId));
+  const selected = route?.activeSinkId ?? state.lastSelectedSinkId;
+  if (state.devices.some(device => device.deviceId === selected)) select.value = selected;
 
-  slider.addEventListener("input", () => {
-    value.textContent = formatVolumeLabel(slider.value);
-  });
-  slider.addEventListener("change", async () => {
+  async function change(type, payload) {
+    status.textContent = "";
+    card.inert = true;
     try {
-      await sendBackgroundRequest(MESSAGE_TYPE.ROUTE_SET_VOLUME, {
-        tabId: route.tabId,
-        volume: Number(slider.value) / 100
-      });
-      setStatus("");
+      await sendBackgroundRequest(type, { tabId, ...payload });
     } catch (error) {
-      setStatus(`Volume failed: ${error.message}`);
-      await refreshPopup();
+      showError(error);
+    } finally {
+      card.inert = false;
+      await render().catch(showError);
     }
-  });
-
-  header.append(title, stopButton);
-  volumeRow.append(slider, value);
-  item.append(header, meta, volumeRow);
-  return item;
-}
-
-function formatVolumeLabel(value) {
-  const percent = Number(value);
-  return percent === 100 ? "100% normal" : `${percent}%`;
-}
-
-function setStatus(message) {
-  statusElement.textContent = message;
-  statusElement.hidden = !message;
-}
-
-async function sendBackgroundRequest(type, payload = {}) {
-  const response = await chrome.runtime.sendMessage(
-    createRequest(MESSAGE_TARGET.BACKGROUND, type, payload)
-  );
-
-  if (!response?.ok) {
-    throw new Error(response?.error?.message || "Background request failed.");
   }
 
-  return response.data;
+  if (!route) {
+    const start = card.querySelector(".start");
+    start.hidden = false;
+    start.onclick = () => change(MESSAGE_TYPE.ROUTE_START, { sinkId: select.value });
+    return card;
+  }
+
+  card.classList.add("live");
+  const stop = card.querySelector(".stop");
+  stop.hidden = false;
+  stop.onclick = () => change(MESSAGE_TYPE.ROUTE_STOP, { reason: "popup" });
+  select.onchange = () => change(MESSAGE_TYPE.ROUTE_SET_SINK, { sinkId: select.value });
+  const note = card.querySelector(".note");
+  if (route.status === ROUTE_STATUS.FALLBACK) note.textContent = `${route.deviceLabel} is unavailable. Using the system default.`;
+  if (route.status === ROUTE_STATUS.ERROR) {
+    note.textContent = "Output lost. Choose another device or stop routing.";
+    select.selectedIndex = -1;
+  }
+  note.hidden = !note.textContent;
+  setupVolume(card, route);
+  return card;
 }
+
+function setupVolume(card, route) {
+  const slider = card.querySelector("input");
+  const mute = card.querySelector(".mute");
+  const reset = card.querySelector(".reset");
+  card.querySelector(".volume").hidden = false;
+  slider.value = Math.round(route.volume * 100);
+  let muted = route.muted;
+  let sending = false;
+  let pending;
+
+  function paint() {
+    const percent = slider.value + "%";
+    reset.textContent = percent;
+    slider.setAttribute("aria-valuetext", percent);
+    mute.title = muted ? "Unmute" : "Mute";
+    mute.setAttribute("aria-label", mute.title);
+    mute.querySelector("use").setAttribute("href", "../shared/icons.svg#" + (muted ? "muted" : "volume"));
+    card.classList.toggle("silent", muted || slider.value === "0");
+    card.querySelector("h3").title = route.tabTitle + " · " + (muted ? "Muted" : "Routing");
+  }
+
+  // Keep at most one slider request in flight and always send the final value.
+  async function setVolume() {
+    pending = Number(slider.value) / 100;
+    muted = false;
+    paint();
+    if (sending) return;
+    sending = true;
+    mute.disabled = true;
+    status.textContent = "";
+    try {
+      while (pending !== undefined) {
+        const volume = pending;
+        pending = undefined;
+        await sendBackgroundRequest(MESSAGE_TYPE.ROUTE_SET_VOLUME, { tabId: route.tabId, volume });
+      }
+    } catch (error) {
+      showError(error);
+      await render().catch(showError);
+    } finally {
+      sending = false;
+      mute.disabled = false;
+    }
+  }
+
+  slider.oninput = setVolume;
+  reset.onclick = () => {
+    slider.value = 100;
+    void setVolume();
+  };
+  mute.onclick = async () => {
+    mute.disabled = slider.disabled = reset.disabled = true;
+    status.textContent = "";
+    try {
+      const result = await sendBackgroundRequest(MESSAGE_TYPE.ROUTE_SET_MUTED, {
+        tabId: route.tabId, muted: !muted
+      });
+      muted = result.muted;
+      paint();
+    } catch (error) {
+      showError(error);
+      await render().catch(showError);
+    } finally {
+      mute.disabled = slider.disabled = reset.disabled = false;
+    }
+  };
+  paint();
+}
+
+function showError(error) {
+  status.textContent = describeError(error);
+}
+
+void initialize().catch(showError);

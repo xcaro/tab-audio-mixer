@@ -1,0 +1,96 @@
+:root {
+  color-scheme: light dark;
+  --canvas: #f6f6fa;
+  --panel: #fff;
+  --text: #211f32;
+  --muted: #646379;
+  --border: #dfdfe9;
+  --accent: #6443cf;
+  --tint: #efebff;
+  --primary: #6443cf;
+  --success: #157051;
+  --error: #b12b3e;
+  --warning: #92570d;
+  --shadow: 0 2px 5px #24203a06;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #16151f;
+    --panel: #21202e;
+    --text: #f1effa;
+    --muted: #b5b3ca;
+    --border: #39384b;
+    --accent: #b9a4ff;
+    --tint: #342b52;
+    --primary: #7150db;
+    --success: #76deba;
+    --error: #ff95a7;
+    --warning: #ffca80;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden], #status:empty { display: none !important; }
+body {
+  margin: 0;
+  font: 14px/1.5 system-ui, sans-serif;
+  color: var(--text);
+  background: var(--canvas);
+}
+h1, h2, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+p { color: var(--muted); }
+svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.brand, button, .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand { font-size: 15px; font-weight: 670; letter-spacing: -.3px; }
+.row { justify-content: space-between; }
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+button, select, input {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+button, select {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 13px;
+}
+button {
+  font-size: 13px;
+  line-height: 1.4;
+  justify-content: center;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+button svg { width: 16px; height: 16px; }
+button:hover, select:hover { background: var(--tint); border-color: var(--accent); }
+button:active { transform: translateY(1px); }
+button.primary { background: var(--primary); border-color: transparent; color: white; }
+button.primary:hover { background: #5335b9; }
+button.quiet { background: transparent; border: none; color: var(--muted); }
+button.quiet:hover { color: var(--accent); background: var(--tint); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+:disabled { cursor: wait; opacity: .6; }
+#status { font-size: 13px; overflow-wrap: anywhere; }
+.error { color: var(--error); }

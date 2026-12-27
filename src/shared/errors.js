@@ -42,3 +42,16 @@ function mapErrorCode(name, fallbackCode) {
       return fallbackCode;
   }
 }
+
+export function describeError(error) {
+  switch (error.code || error.name) {
+    case "ROUTE_NOT_FOUND": return "This tab is no longer being routed.";
+    case "SINK_NOT_FOUND":
+    case "NotFoundError": return "Device unavailable. Check the connection and refresh Devices.";
+    case "SINK_NOT_ALLOWED":
+    case "NotAllowedError": return "Access denied. Check Chrome permissions and try again.";
+    case "CAPTURE_FAILED": return "Chrome could not capture this tab. Check for another capture or a protected page.";
+    case "SET_SINK_ID_UNSUPPORTED": return "This version of Chrome cannot switch audio outputs.";
+    default: return error.message || "Could not complete the request. Try again.";
+  }
+}

@@ -1,54 +1,43 @@
-body {
-  color: #111827;
-  font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  margin: 0;
+main { max-width: 710px; padding: 32px 24px; margin: 0 auto; }
+header { margin-bottom: 36px; }
+h1 { font-size: 30px; letter-spacing: -.9px; line-height: 1.25; margin-bottom: 8px; }
+h2 { font-size: 16px; letter-spacing: -.25px; font-weight: 650; }
+section { margin-top: 26px; }
+.discovery { display: flex; gap: 16px; padding: 22px; }
+.discovery p { font-size: 13px; margin: 5px 0 16px; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--canvas);
+  color: var(--muted);
 }
-
-main {
-  max-width: 760px;
-  padding: 24px;
+.discovery .icon { background: var(--tint); color: var(--accent); }
+.discovery svg { width: 22px; height: 22px; }
+ul { margin-top: 10px; }
+li.row { padding: 16px 18px; gap: 14px; }
+li + li { border-top: 1px solid var(--border); }
+.info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.info strong { font-weight: 600; }
+.info p { font-size: 13px; }
+li button { color: var(--accent); gap: 5px; }
+#refresh-devices { margin-right: -8px; }
+#saved { color: var(--muted); }
+#status { margin-top: 12px; }
+footer {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 30px;
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
 }
-
-h1 {
-  font-size: 22px;
-  margin: 0 0 12px;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 16px 0;
-}
-
-button {
-  border: 1px solid #9ca3af;
-  border-radius: 4px;
-  background: #f9fafb;
-  cursor: pointer;
-  padding: 8px 10px;
-}
-
-button:hover {
-  background: #f3f4f6;
-}
-
-#status {
-  min-height: 20px;
-}
-
-#device-list {
-  list-style: none;
-  margin: 16px 0 0;
-  padding: 0;
-}
-
-#device-list li {
-  border-top: 1px solid #e5e7eb;
-  padding: 10px 0;
-}
-
-.meta {
-  color: #4b5563;
-  font-size: 12px;
+@media (max-width: 500px) {
+  main { padding: 20px 16px; }
+  header { margin-bottom: 22px; }
+  .icon { display: none; }
+  .discovery, li.row { padding: 16px; }
 }
